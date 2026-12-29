@@ -14,10 +14,8 @@ endif()
 
 include(FetchContent)
 
-# Keep Unicode + lean Win32 headers across all targets
+# Keep lean Win32 headers on internal targets without altering third-party Catch2/zlib entrypoints
 add_compile_definitions(
-    UNICODE
-    _UNICODE
     WIN32_LEAN_AND_MEAN
     NOMINMAX
     _CRT_SECURE_NO_WARNINGS
@@ -125,6 +123,7 @@ file(GLOB_RECURSE CORE_ENGINE_SOURCES CONFIGURE_DEPENDS
 )
 
 add_library(mahdi_core STATIC ${CORE_ENGINE_SOURCES})
+target_compile_definitions(mahdi_core PUBLIC UNICODE _UNICODE)
 target_include_directories(mahdi_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${MAHDI_ZLIB_INCLUDE}
@@ -211,7 +210,7 @@ if(MAHDI_BUILD_TESTS)
 
     file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
     add_executable(mahdi_tests ${TEST_SOURCES})
-    target_link_libraries(mahdi_tests PRIVATE mahdi_core Catch2::Catch2WithMain)
+    target_link_libraries(mahdi_tests PRIVATE mahdi_core Catch2::Catch2)
     if(MSVC)
         target_compile_options(mahdi_tests PRIVATE /W4 /permissive- /utf-8 /EHsc /MP)
     endif()
