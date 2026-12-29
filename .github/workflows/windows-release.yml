@@ -84,11 +84,13 @@ jobs:
           Copy-Item README.md $dist/
           Copy-Item LICENSE $dist/
 
-          Get-ChildItem -Recurse -File $dist | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
-            $rel = $_.FullName.Substring($dist.Length + 1)
+          $files = Get-ChildItem -Recurse -File $dist
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash
+            $rel = $f.FullName.Substring($dist.Length + 1)
             "$hash  $rel"
-          } | Out-File -FilePath "$dist/SHA256SUMS.txt" -Encoding utf8
+          }
+          $lines | Out-File -FilePath "$dist/SHA256SUMS.txt" -Encoding utf8
 
           Compress-Archive -Path "$dist/*" -DestinationPath "$PWD/MAHDI_BOARD_DIAG_Portable_win64.zip" -Force
 
