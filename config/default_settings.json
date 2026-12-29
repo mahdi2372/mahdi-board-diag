@@ -1,0 +1,13 @@
+{
+  "ui_scale": 1.0,
+  "prefer_directml": true,
+  "portable_mode": false,
+  "database_path": "",
+  "onnx_model_path": "",
+  "onnx_model_sha256": "",
+  "default_diode_current_ma": 1.0,
+  "thermal_emissivity": 0.92,
+  "thermal_ambient_c": 25.0,
+  "auto_connect_scpi_baud": 115200,
+  "technician_default_name": "Lab Technician"
+}

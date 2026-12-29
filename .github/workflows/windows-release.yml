@@ -1,0 +1,120 @@
+name: Build, Test, and Release MAHDI BOARD DIAG (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download & Stage ONNX Runtime + DirectML SDK (x64)
+        run: |
+          New-Item -ItemType Directory -Force -Path third_party/onnxruntime/include | Out-Null
+          New-Item -ItemType Directory -Force -Path third_party/onnxruntime/lib | Out-Null
+          New-Item -ItemType Directory -Force -Path third_party/onnxruntime/bin | Out-Null
+          New-Item -ItemType Directory -Force -Path third_party/tmp_ort | Out-Null
+          New-Item -ItemType Directory -Force -Path third_party/tmp_dml | Out-Null
+
+          curl.exe -f -L -s -o third_party/ort.nupkg https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML/1.19.2
+          Expand-Archive -Path third_party/ort.nupkg -DestinationPath third_party/tmp_ort -Force
+
+          curl.exe -f -L -s -o third_party/dml.nupkg https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML/1.15.2
+          Expand-Archive -Path third_party/dml.nupkg -DestinationPath third_party/tmp_dml -Force
+
+          Get-ChildItem third_party/tmp_ort -Filter *.h -Recurse | ForEach-Object { Copy-Item $_.FullName third_party/onnxruntime/include/ -Force }
+          $ortLib = Get-ChildItem third_party/tmp_ort -Filter onnxruntime.lib -Recurse | Where-Object { $_.FullName -match 'win-x64' } | Select-Object -First 1
+          $ortDll = Get-ChildItem third_party/tmp_ort -Filter onnxruntime.dll -Recurse | Where-Object { $_.FullName -match 'win-x64' } | Select-Object -First 1
+          $dmlDll = Get-ChildItem third_party/tmp_dml -Filter DirectML.dll -Recurse | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
+          if (-not $ortLib -or -not $ortDll) { throw "Failed locating onnxruntime x64 binaries in NuGet package." }
+          Copy-Item $ortLib.FullName third_party/onnxruntime/lib/onnxruntime.lib -Force
+          Copy-Item $ortDll.FullName third_party/onnxruntime/bin/onnxruntime.dll -Force
+          if ($dmlDll) { Copy-Item $dmlDll.FullName third_party/onnxruntime/bin/DirectML.dll -Force }
+          Get-ChildItem third_party/onnxruntime/bin
+
+      - name: Configure CMake (Visual Studio 2022 x64)
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DMAHDI_BUILD_TESTS=ON `
+            -DMAHDI_ENABLE_ONNX=ON `
+            -DORT_ROOT="$PWD/third_party/onnxruntime"
+
+      - name: Build MAHDI_BOARD_DIAG.exe & Test Suite (Release)
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Run Catch2 Unit & Integration Tests
+        run: |
+          ctest --test-dir build -C Release --output-on-failure
+
+      - name: Run Headless DX11 + 13-View Application Smoke Test
+        run: |
+          $proc = Start-Process -FilePath "$PWD/build/Release/MAHDI_BOARD_DIAG.exe" -ArgumentList "--smoke-test" -PassThru -Wait
+          if ($proc.ExitCode -ne 0) {
+            throw "MAHDI_BOARD_DIAG.exe --smoke-test exited with code $($proc.ExitCode)"
+          }
+          Write-Host "Headless 13-view DX11 smoke test passed cleanly (ExitCode=0)."
+
+      - name: Stage Portable Distribution & Checksums
+        run: |
+          $dist = "$PWD/dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item build/Release/MAHDI_BOARD_DIAG.exe $dist/
+          Copy-Item build/Release/onnxruntime.dll $dist/
+          Copy-Item build/Release/DirectML.dll $dist/
+          Copy-Item -Recurse config $dist/config
+          Copy-Item -Recurse drivers $dist/drivers
+          Copy-Item -Recurse firmware $dist/firmware
+          Copy-Item -Recurse tools $dist/tools
+          Copy-Item README.md $dist/
+          Copy-Item LICENSE $dist/
+
+          Get-ChildItem -Recurse -File $dist | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            $rel = $_.FullName.Substring($dist.Length + 1)
+            "$hash  $rel"
+          } | Out-File -FilePath "$dist/SHA256SUMS.txt" -Encoding utf8
+
+          Compress-Archive -Path "$dist/*" -DestinationPath "$PWD/MAHDI_BOARD_DIAG_Portable_win64.zip" -Force
+
+      - name: Build Windows Installer (Inno Setup 6)
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) {
+            & $iscc "/DMyAppVersion=1.0.0" "installer/mahdi_diag.iss"
+            Get-ChildItem installer/Output
+          } else {
+            Write-Host "ISCC.exe not found; skipping optional installer step."
+          }
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAHDI_BOARD_DIAG_win64
+          path: |
+            MAHDI_BOARD_DIAG_Portable_win64.zip
+            installer/Output/*.exe
+
+      - name: Create GitHub Release (on Tag or Manual Release Dispatch)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          name: "MAHDI BOARD DIAG v1.0.0 (Windows x64)"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            MAHDI_BOARD_DIAG_Portable_win64.zip
+            installer/Output/*.exe

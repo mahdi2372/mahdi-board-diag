@@ -1,0 +1,48 @@
+{
+  "profiles": [
+    {
+      "name": "Generic SCPI PSU",
+      "baud": 115200,
+      "idn_cmd": "*IDN?",
+      "set_volt_fmt": "VOLT {:.3f}",
+      "set_curr_fmt": "CURR {:.3f}",
+      "outp_on": "OUTP ON",
+      "outp_off": "OUTP OFF",
+      "meas_volt_cmd": "MEAS:VOLT?",
+      "meas_curr_cmd": "MEAS:CURR?"
+    },
+    {
+      "name": "Rigol DP800 Series",
+      "baud": 9600,
+      "idn_cmd": "*IDN?",
+      "set_volt_fmt": ":SOUR1:VOLT {:.3f}",
+      "set_curr_fmt": ":SOUR1:CURR {:.3f}",
+      "outp_on": ":OUTP CH1,ON",
+      "outp_off": ":OUTP CH1,OFF",
+      "meas_volt_cmd": ":MEAS:VOLT? CH1",
+      "meas_curr_cmd": ":MEAS:CURR? CH1"
+    },
+    {
+      "name": "Siglent SPD3303X",
+      "baud": 115200,
+      "idn_cmd": "*IDN?",
+      "set_volt_fmt": "CH1:VOLT {:.3f}",
+      "set_curr_fmt": "CH1:CURR {:.3f}",
+      "outp_on": "OUTP CH1,ON",
+      "outp_off": "OUTP CH1,OFF",
+      "meas_volt_cmd": "MEAS:VOLT? CH1",
+      "meas_curr_cmd": "MEAS:CURR? CH1"
+    },
+    {
+      "name": "Korad KA3005P (Legacy ASCII)",
+      "baud": 9600,
+      "idn_cmd": "*IDN?",
+      "set_volt_fmt": "VSET1:{:.2f}",
+      "set_curr_fmt": "ISET1:{:.3f}",
+      "outp_on": "OUT1",
+      "outp_off": "OUT0",
+      "meas_volt_cmd": "VOUT1?",
+      "meas_curr_cmd": "IOUT1?"
+    }
+  ]
+}

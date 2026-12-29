@@ -1,0 +1,35 @@
+; MAHDI BOARD DIAG Pod V1 WinUSB Setup Information
+; Compatible with STM32G474 WinUSB / WCID Devices (VID_1209 / PID_4D44 placeholder OSS PID)
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ManufacturerName%
+CatalogFile = mahdi_diag_pod.cat
+DriverVer   = 12/29/2026,1.0.0.0
+PnpLockdown = 1
+
+[Manufacturer]
+%ManufacturerName% = Standard,NTamd64
+
+[Standard.NTamd64]
+%DeviceName% = USB_Install, USB\VID_1209&PID_4D44
+
+[USB_Install]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[USB_Install.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[USB_Install.HW]
+AddReg = Dev_AddReg
+
+[Dev_AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{7C8B93F2-324A-4B9E-8F58-1C2E54B29D11}"
+
+[Strings]
+ManufacturerName = "MAHDI Lab Engineering"
+DeviceName       = "MAHDI BOARD DIAG Pod V1"

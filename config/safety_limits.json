@@ -1,0 +1,13 @@
+{
+  "cold_test_max_open_voltage_v": 0.45,
+  "cold_short_threshold_vbat_ohm": 15.0,
+  "cold_short_threshold_vph_ohm": 15.0,
+  "vbat_hard_ovp_v": 4.55,
+  "vbat_default_inject_v": 3.85,
+  "vbat_default_current_limit_a": 1.50,
+  "thermal_tracer_max_v": 1.00,
+  "thermal_tracer_max_a": 2.00,
+  "thermal_emergency_cutoff_c": 95.0,
+  "heartbeat_timeout_ms": 750,
+  "calibration_max_age_days": 180
+}

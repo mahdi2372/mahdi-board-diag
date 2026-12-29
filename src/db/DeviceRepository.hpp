@@ -1,0 +1,174 @@
+#pragma once
+
+#include "core/EpistemicTypes.hpp"
+#include "db/DatabaseManager.hpp"
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace mahdi::db {
+
+struct ManufacturerRecord {
+    int64_t id = 0;
+    std::string name;
+};
+
+struct DeviceModelRecord {
+    int64_t id = 0;
+    int64_t manufacturer_id = 0;
+    std::string manufacturer_name;
+    std::string marketing_name;
+    std::string model_code;
+    std::string soc_platform;
+    std::string pmic_family;
+    std::string notes;
+};
+
+struct BoardRevisionRecord {
+    int64_t id = 0;
+    int64_t device_model_id = 0;
+    std::string revision_code;
+    std::string pcb_silkscreen;
+    double board_width_mm = 0.0;
+    double board_height_mm = 0.0;
+    int layer_count = 0;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+    std::string source_doc_ref;
+};
+
+struct BoardImageRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string side;
+    std::string image_rel_path;
+    int width_px = 0;
+    int height_px = 0;
+    double px_per_mm = 0.0;
+    std::string sha256;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+};
+
+struct PowerRailRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string rail_name;
+    std::string rail_category = "UNKNOWN";
+    double nominal_v = 0.0;
+    double min_v = 0.0;
+    double max_v = 0.0;
+    double max_safe_inj_v = 0.0;
+    double max_safe_inj_a = 0.0;
+    bool has_nominal_v = false;
+    std::string source_ic;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+    std::string source_doc_ref;
+};
+
+struct NetRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string net_name;
+    int64_t power_rail_id = 0;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+    std::string source_doc_ref;
+};
+
+struct ComponentRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string designator;
+    std::string comp_type = "UNKNOWN";
+    std::string package_code;
+    std::string nominal_value;
+    std::string side = "TOP";
+    double bbox_x = 0.0;
+    double bbox_y = 0.0;
+    double bbox_w = 0.02;
+    double bbox_h = 0.02;
+    double rotation_deg = 0.0;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+    double confidence = 0.0;
+    std::string source_doc_ref;
+};
+
+struct ComponentPinRecord {
+    int64_t id = 0;
+    int64_t component_id = 0;
+    std::string pin_number;
+    std::string pin_name;
+    int64_t net_id = 0;
+    double norm_x = 0.0;
+    double norm_y = 0.0;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+};
+
+struct ReferenceMeasurementRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string target_kind; // RAIL, COMPONENT_PIN, COMPONENT_ACROSS
+    int64_t power_rail_id = 0;
+    int64_t component_pin_id = 0;
+    int64_t component_id = 0;
+    std::string quantity_type;
+    std::string stimulus_desc;
+    double normal_min = 0.0;
+    double normal_typical = 0.0;
+    double normal_max = 0.0;
+    std::string unit;
+    core::EpistemicTier epistemic_tier = core::EpistemicTier::Unknown;
+    std::string source_doc_ref;
+};
+
+struct KnownFaultRecord {
+    int64_t id = 0;
+    int64_t board_rev_id = 0;
+    std::string fault_title;
+    std::string symptom_summary;
+    int64_t affected_rail_id = 0;
+    int64_t primary_comp_id = 0;
+    std::string typical_reading;
+    std::string confirmation_steps;
+    std::string repair_notes;
+    std::string source_ref;
+};
+
+class DeviceRepository {
+public:
+    explicit DeviceRepository(DatabaseManager& db) : db_(db) {}
+
+    std::vector<ManufacturerRecord> ListManufacturers();
+    int64_t CreateDeviceModel(const DeviceModelRecord& m);
+    std::vector<DeviceModelRecord> SearchModels(const std::string& query, int64_t manufacturer_filter_id = 0);
+
+    int64_t CreateBoardRevision(const BoardRevisionRecord& r);
+    std::vector<BoardRevisionRecord> ListRevisionsForModel(int64_t device_model_id);
+
+    int64_t UpsertBoardImage(const BoardImageRecord& img);
+    std::vector<BoardImageRecord> ListImagesForRevision(int64_t board_rev_id);
+
+    int64_t UpsertPowerRail(const PowerRailRecord& rail);
+    std::vector<PowerRailRecord> ListRailsForRevision(int64_t board_rev_id);
+
+    int64_t UpsertNet(const NetRecord& net);
+    std::vector<NetRecord> ListNetsForRevision(int64_t board_rev_id);
+
+    int64_t UpsertComponent(const ComponentRecord& comp);
+    std::vector<ComponentRecord> ListComponentsForRevision(int64_t board_rev_id);
+
+    int64_t UpsertComponentPin(const ComponentPinRecord& pin);
+    std::vector<ComponentPinRecord> ListPinsForRevision(int64_t board_rev_id);
+
+    int64_t AddReferenceMeasurement(const ReferenceMeasurementRecord& ref);
+    std::vector<ReferenceMeasurementRecord> ListReferenceMeasurements(int64_t board_rev_id);
+
+    int64_t AddKnownFault(const KnownFaultRecord& kf);
+    std::vector<KnownFaultRecord> ListKnownFaults(int64_t board_rev_id);
+
+    // Verified board pack importer (JSON generated by tools/boardview_importer/convert_boardview.py)
+    bool ImportBoardPackJson(int64_t board_rev_id, const std::string& json_text, std::string& out_summary);
+
+private:
+    DatabaseManager& db_;
+};
+
+} // namespace mahdi::db

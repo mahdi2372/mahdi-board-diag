@@ -1,0 +1,31 @@
+# Build outputs
+/build/
+/out/
+/third_party/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.obj
+*.ilk
+*.exp
+*.suo
+*.user
+*.opensdf
+*.sdf
+*.ipch
+.vs/
+CMakeUserPresets.json
+
+# Runtime user data / logs
+*.db
+*.db-wal
+*.db-shm
+/logs/
+/reports/
+/captures/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
