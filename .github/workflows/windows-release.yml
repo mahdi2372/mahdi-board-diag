@@ -44,9 +44,11 @@ jobs:
           if ($dmlDll) { Copy-Item $dmlDll.FullName third_party/onnxruntime/bin/DirectML.dll -Force }
           Get-ChildItem third_party/onnxruntime/bin
 
-      - name: Configure CMake (Visual Studio 2022 x64)
+      - name: Configure CMake (Auto-Detect MSVC x64)
         run: |
-          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationName }
+          cmake -B build -A x64 `
             -DCMAKE_BUILD_TYPE=Release `
             -DMAHDI_BUILD_TESTS=ON `
             -DMAHDI_ENABLE_ONNX=ON `
